@@ -9,10 +9,18 @@
 </ion-header>
 
 <ion-content class="ion-padding">
+  <ion-spinner *ngIf="products.current.loading || deleting" aria-label="Memproses produk"></ion-spinner>
+  <p *ngIf="products.current.offline" role="status">Mode offline. Perubahan produk memerlukan koneksi server.</p>
+  <p *ngIf="error" role="alert">{{ error }}</p>
+  <ion-button *ngIf="!products.current.loading && (products.current.offline || error)"
+              fill="outline" (click)="products.refresh(true)">Muat ulang</ion-button>
   <div *ngIf="product != null">
-    <ion-img id="product-image" [src]="getImageUrl()" alt="Gambar produk"></ion-img>
+    <ion-img id="product-image" [src]="getImageUrl()" alt="Gambar produk" (ionError)="imageFailed = true"></ion-img>
     <h2>{{ product.name }}</h2>
-    <ion-button fill="outline" routerLink="/product-form/{{ product.id }}">Edit produk</ion-button>
+    <ion-button fill="outline" routerLink="/product-form/{{ product.id }}"
+                [disabled]="products.current.offline || deleting">Edit produk</ion-button>
+    <ion-button color="danger" fill="outline" (click)="confirmDelete()"
+                [disabled]="products.current.offline || deleting || confirmingDelete">Hapus produk</ion-button>
     <ion-list>
       <ion-item>
         <ion-label>Kategori: {{ product.category }}</ion-label>
@@ -27,11 +35,11 @@
         <ion-label>Harga jual: Rp {{ product.sellingPrice }}</ion-label>
       </ion-item>
     </ion-list>
-    <ion-button expand="block" [disabled]="product.stock == 0" (click)="addToCart()">
+    <ion-button expand="block" [disabled]="product.stock === 0 || !!cart.pending || cart.checkingOut" (click)="addToCart()">
       Tambah ke keranjang
     </ion-button>
     <p *ngIf="cartMessage != ''">{{ cartMessage }}</p>
     <ion-button expand="block" fill="outline" routerLink="/cart">Lihat keranjang</ion-button>
   </div>
-  <p *ngIf="product == null">Produk tidak ditemukan.</p>
+  <p *ngIf="!product && !products.current.loading && !products.current.offline">Produk tidak ditemukan.</p>
 </ion-content>

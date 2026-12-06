@@ -1,111 +1,109 @@
-import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, OnDestroy } from '@angular/core';
+import { BehaviorSubject, Observable, catchError, from, map, of, switchMap, tap, timeout } from 'rxjs';
+import { apiTimeout, apiUrl, formOptions } from './api';
+import { ProductCacheService } from './product-cache.service';
+import { Product, ProductInput, ProductListState } from './product.model';
 
-@Injectable({
-  providedIn: 'root',
-})
-export class ProductService {
-  addProduct(data: any): number {
-    let id = 1;
-    for (let i = 0; i < this.products.length; i++) {
-      if (this.products[i].id >= id) id = this.products[i].id + 1;
+@Injectable({ providedIn: 'root' })
+export class ProductService implements OnDestroy {
+  private state = new BehaviorSubject<ProductListState>({
+    products: [], loading: false, offline: !navigator.onLine, hasCache: false,
+  });
+  readonly state$ = this.state.asObservable();
+  private rerun = false;
+  private lastSync = 0;
+  private retryTimer = window.setInterval(() => {
+    if (this.current.offline && navigator.onLine && !document.hidden) this.refresh();
+  }, 5000);
+  private reconnect = () => this.refresh(true);
+  private disconnect = () => this.state.next({ ...this.current, offline: true });
+
+  constructor(private http: HttpClient, private cache: ProductCacheService) {
+    window.addEventListener('online', this.reconnect);
+    window.addEventListener('offline', this.disconnect);
+  }
+
+  get current(): ProductListState {
+    return this.state.value;
+  }
+
+  refresh(force = false): void {
+    if (this.current.loading) {
+      this.rerun ||= force;
+      return;
     }
-    this.products.push({ id: id, name: data.name, category: data.category,
-      purchasePrice: data.purchasePrice, sellingPrice: data.sellingPrice,
-      stock: data.stock, imageUrl: data.imageUrl });
-    return id;
-  }
+    if (!force && !this.current.offline && Date.now() - this.lastSync < 750) return;
 
-  updateProduct(id: number, data: any): boolean {
-    const product = this.getProductById(id);
-    if (product == null) return false;
-    product.name = data.name;
-    product.category = data.category;
-    product.purchasePrice = data.purchasePrice;
-    product.sellingPrice = data.sellingPrice;
-    product.stock = data.stock;
-    product.imageUrl = data.imageUrl;
-    return true;
-  }
-
-  reduceStock(id: number, quantity: number) {
-    const product = this.getProductById(id);
-    if (product != null && quantity > 0 && quantity <= product.stock) {
-      product.stock -= quantity;
-    }
-  }
-  products = [
-    {
-      id: 1, name: 'Beras 5 kg', category: 'Sembako',
-      purchasePrice: 62000, sellingPrice: 68000, stock: 20, imageUrl: ''
-    },
-    {
-      id: 2, name: 'Gula Pasir 1 kg', category: 'Sembako',
-      purchasePrice: 15000, sellingPrice: 18000, stock: 35, imageUrl: ''
-    },
-    {
-      id: 3, name: 'Minyak Goreng 1 liter', category: 'Sembako',
-      purchasePrice: 16000, sellingPrice: 19000, stock: 0, imageUrl: ''
-    },
-    {
-      id: 4, name: 'Tepung Terigu 1 kg', category: 'Sembako',
-      purchasePrice: 11000, sellingPrice: 14000, stock: 12, imageUrl: ''
-    },
-    {
-      id: 5, name: 'Mie Instan Goreng', category: 'Makanan',
-      purchasePrice: 2500, sellingPrice: 3500, stock: 80, imageUrl: ''
-    },
-    {
-      id: 6, name: 'Air Mineral 600 ml', category: 'Minuman',
-      purchasePrice: 2000, sellingPrice: 3500, stock: 48, imageUrl: ''
-    },
-    {
-      id: 7, name: 'Teh Celup 25 kantong', category: 'Minuman',
-      purchasePrice: 6500, sellingPrice: 8500, stock: 15, imageUrl: ''
-    },
-    {
-      id: 8, name: 'Kopi Sachet', category: 'Minuman',
-      purchasePrice: 1000, sellingPrice: 1500, stock: 60, imageUrl: ''
-    },
-    {
-      id: 9, name: 'Sabun Mandi', category: 'Perawatan',
-      purchasePrice: 3000, sellingPrice: 4500, stock: 5, imageUrl: ''
-    },
-    {
-      id: 10, name: 'Pasta Gigi 120 g', category: 'Perawatan',
-      purchasePrice: 8500, sellingPrice: 11000, stock: 0, imageUrl: ''
-    }
-  ];
-
-  getProductCount(): number {
-    return this.products.length;
-  }
-
-  getProductById(id: number) {
-    for (let i = 0; i < this.products.length; i++) {
-      if (this.products[i].id == id) return this.products[i];
-    }
-    return null;
-  }
-
-  searchProducts(searchText: string) {
-    if (searchText == '') return this.products;
-    const result = [];
-
-    for (let i = 0; i < this.products.length; i++) {
-      const name = this.products[i].name;
-      let matches = false;
-
-      for (let j = 0; j <= name.length - searchText.length; j++) {
-        let sameText = true;
-        for (let k = 0; k < searchText.length; k++) {
-          if (name[j + k] != searchText[k]) sameText = false;
-        }
-        if (sameText) matches = true;
+    this.state.next({ ...this.current, loading: true });
+    this.http.get<Product[]>(apiUrl + '/products.php').pipe(
+      timeout(apiTimeout),
+      switchMap(products => {
+        if (!Array.isArray(products)) throw new Error('Invalid product response');
+        return from(this.cache.replace(products)).pipe(
+          map(() => ({ products, loading: false, offline: false, hasCache: true })),
+          catchError(() => of({ products, loading: false, offline: false, hasCache: false })),
+        );
+      }),
+      catchError(() => from(this.readCache())),
+    ).subscribe(state => {
+      if (!state.offline) this.lastSync = Date.now();
+      this.state.next(state);
+      if (this.rerun) {
+        this.rerun = false;
+        this.refresh(true);
       }
+    });
+  }
 
-      if (matches) result.push(this.products[i]);
-    }
+  private async readCache(): Promise<ProductListState> {
+    const products = await this.cache.read().catch(() => null);
+    return {
+      products: products ?? this.current.products,
+      loading: false,
+      offline: true,
+      hasCache: products !== null,
+    };
+  }
 
-    return result;
+  getProductById(id: number): Product | null {
+    return this.current.products.find(product => product.id === id) ?? null;
+  }
+
+  searchProducts(searchText: string): Product[] {
+    const query = searchText.trim().toLowerCase();
+    return this.current.products.filter(product => product.name.toLowerCase().includes(query));
+  }
+
+  imageUrl(product: Product): string {
+    return product.imageFile
+      ? apiUrl + '/image.php?file=' + encodeURIComponent(product.imageFile)
+      : product.imageUrl || 'assets/no-image.jpg';
+  }
+
+  saveProduct(product: ProductInput, id: number, version: number, photo = '', removePhoto = false): Observable<Product> {
+    const body = new URLSearchParams();
+    for (const [key, value] of Object.entries(product)) body.set(key, String(value));
+    body.set('version', String(version));
+    body.set('photoBase64', photo);
+    body.set('removePhoto', String(removePhoto));
+    const endpoint = apiUrl + '/products.php';
+    const request = id
+      ? this.http.put<Product>(endpoint + '?id=' + id, body.toString(), formOptions)
+      : this.http.post<Product>(endpoint, body.toString(), formOptions);
+    return request.pipe(timeout(apiTimeout), tap(() => this.refresh(true)));
+  }
+
+  deleteProduct(product: Product): Observable<{ id: number }> {
+    const body = new URLSearchParams({ version: String(product.version) });
+    return this.http.delete<{ id: number }>(apiUrl + '/products.php?id=' + product.id, {
+      ...formOptions, body: body.toString(),
+    }).pipe(timeout(apiTimeout), tap(() => this.refresh(true)));
+  }
+
+  ngOnDestroy(): void {
+    window.clearInterval(this.retryTimer);
+    window.removeEventListener('online', this.reconnect);
+    window.removeEventListener('offline', this.disconnect);
   }
 }

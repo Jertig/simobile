@@ -9,14 +9,24 @@
 
 <ion-content class="ion-padding">
   <h2>Daftar Produk</h2>
-  <ion-button routerLink="/product-form">Tambah produk</ion-button>
+  <ion-spinner *ngIf="products.current.loading" aria-label="Memuat produk"></ion-spinner>
+  <p *ngIf="products.current.offline && products.current.hasCache" role="status">
+    Mode offline. Menampilkan data produk terakhir yang tersimpan.
+  </p>
+  <p *ngIf="products.current.offline && !products.current.hasCache" role="alert">
+    Server tidak dapat dijangkau. Belum ada katalog yang tersimpan.
+    <a href="offline.html">Buka halaman offline</a>
+  </p>
+  <ion-button *ngIf="products.current.offline" fill="outline" [disabled]="products.current.loading"
+              (click)="products.refresh(true)">Coba lagi</ion-button>
+  <ion-button routerLink="/product-form" [disabled]="products.current.offline">Tambah produk</ion-button>
   <ion-button routerLink="/cart">Lihat keranjang</ion-button>
   <ion-item>
     <ion-input label="Cari nama produk" labelPlacement="floating"
                [(ngModel)]="searchText"></ion-input>
   </ion-item>
   <p>Jumlah produk: {{ getProducts().length }}</p>
-  <p *ngIf="getProducts().length == 0">Produk tidak ditemukan.</p>
+  <p *ngIf="!products.current.loading && getProducts().length === 0 && (!products.current.offline || products.current.hasCache)">Produk tidak ditemukan.</p>
   <ion-list>
     <ion-item *ngFor="let product of getProducts()"
               routerLink="/product-detail/{{ product.id }}">

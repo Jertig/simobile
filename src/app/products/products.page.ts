@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { ProductService } from '../product.service';
 
 @Component({
@@ -7,18 +8,26 @@ import { ProductService } from '../product.service';
   styleUrls: ['./products.page.scss'],
   standalone: false,
 })
-export class ProductsPage implements OnInit {
-  products: any[] = [];
+export class ProductsPage implements OnInit, OnDestroy {
   searchText = '';
+  private subscription?: Subscription;
 
-  constructor(private productservice: ProductService) { }
+  constructor(public products: ProductService, private changeDetector: ChangeDetectorRef) {}
 
-  ngOnInit() {
-    this.products = this.productservice.products;
+  ngOnInit(): void {
+    this.subscription = this.products.state$.subscribe(() => this.changeDetector.markForCheck());
+    this.products.refresh();
+  }
+
+  ionViewWillEnter(): void {
+    this.products.refresh();
   }
 
   getProducts() {
-    return this.productservice.searchProducts(this.searchText);
+    return this.products.searchProducts(this.searchText);
   }
 
+  ngOnDestroy(): void {
+    this.subscription?.unsubscribe();
+  }
 }

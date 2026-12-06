@@ -1,63 +1,82 @@
 import { TestBed } from '@angular/core/testing';
+import { HttpClient } from '@angular/common/http';
+import { filter, firstValueFrom } from 'rxjs';
 import { ProductService } from './product.service';
+import { ProductCacheService } from './product-cache.service';
+import { apiProviders, flushCatalog, http, productsEndpoint, seedProducts } from './testing';
 
 describe('ProductService', () => {
   let service: ProductService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({ providers: apiProviders() });
     service = TestBed.inject(ProductService);
   });
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
-  });
+  afterEach(() => http().verify());
 
-  it('finds a product by ID and returns null for an unknown ID', () => {
-    const product = service.getProductById(8);
-    expect(product).toBe(service.products[7]);
+  it('loads typed products from the API, including different stocks and categories', async () => {
+    expect(service.current.products).toEqual([]);
+    service.refresh();
+    await flushCatalog();
+    expect(service.current.products).toEqual(seedProducts);
+    expect(service.getProductById(1)?.name).toBe('Beras 5 kg');
     expect(service.getProductById(999)).toBeNull();
   });
 
-  it('searches a literal part of the name without changing the product array', () => {
-    expect(service.searchProducts('').length).toBe(10);
-    const result = service.searchProducts('Pasir');
-    expect(result.length).toBe(1);
-    expect(result[0].id).toBe(2);
-    expect(service.searchProducts('tidak ada').length).toBe(0);
-    expect(service.searchProducts('[').length).toBe(0);
-    expect(service.searchProducts('beras').length).toBe(0);
-    expect(service.products.length).toBe(10);
+  it('filters case-insensitively without changing the server catalog', async () => {
+    service.refresh();
+    await flushCatalog();
+    expect(service.searchProducts('  kopi ')[0].name).toBe('Kopi Sachet');
+    expect(service.searchProducts('tidak ditemukan')).toEqual([]);
+    expect(service.searchProducts('')).toEqual(seedProducts);
   });
 
-  it('has at least 10 valid products with different categories, prices and stocks', () => {
-    expect(service.products.length).toBeGreaterThanOrEqual(10);
-    let differentCategory = false;
-    let differentPrice = false;
-    let differentStock = false;
-    let emptyStock = false;
+  it('returns an empty cache state after an actual HTTP failure', async () => {
+    service.refresh();
+    const offline = firstValueFrom(service.state$.pipe(filter(state => !state.loading && state.offline)));
+    http().expectOne(productsEndpoint).error(new ProgressEvent('error'));
+    expect(await offline).toEqual({ products: [], loading: false, offline: true, hasCache: false });
+  });
 
-    for (let i = 0; i < service.products.length; i++) {
-      const product = service.products[i];
-      expect(product.name.length).toBeGreaterThan(0);
-      expect(product.category.length).toBeGreaterThan(0);
-      expect(product.purchasePrice).toBeGreaterThan(0);
-      expect(product.sellingPrice).toBeGreaterThan(0);
-      expect(product.stock).toBeGreaterThanOrEqual(0);
+  it('uses cached products on failure and refreshes automatically on reconnection', async () => {
+    service.refresh();
+    await flushCatalog();
+    service.refresh(true);
+    const offline = firstValueFrom(service.state$.pipe(filter(state => !state.loading && state.offline)));
+    http().expectOne(productsEndpoint).error(new ProgressEvent('error'));
+    expect((await offline).offline).toBe(true);
+    expect(service.current.products).toEqual(seedProducts);
 
-      if (product.category != service.products[0].category) differentCategory = true;
-      if (product.sellingPrice != service.products[0].sellingPrice) differentPrice = true;
-      if (product.stock != service.products[0].stock) differentStock = true;
-      if (product.stock == 0) emptyStock = true;
+    window.dispatchEvent(new Event('online'));
+    await flushCatalog([{ ...seedProducts[0], stock: 12 }]);
+    expect(service.current.offline).toBe(false);
+    expect(service.getProductById(1)?.stock).toBe(12);
+  });
 
-      for (let j = i + 1; j < service.products.length; j++) {
-        expect(product.id).not.toBe(service.products[j].id);
-      }
+  it('uses the current row version when deleting a product', async () => {
+    const result = firstValueFrom(service.deleteProduct({ ...seedProducts[0], version: 7 }));
+    const request = http().expectOne({ method: 'DELETE', url: productsEndpoint + '?id=1' });
+    expect(new URLSearchParams(request.request.body).get('version')).toBe('7');
+    request.flush({ id: 1 });
+    expect(await result).toEqual({ id: 1 });
+    await flushCatalog(seedProducts.slice(1));
+    expect(service.getProductById(1)).toBeNull();
+  });
+
+  it('loads the last successful catalog into a new service when the API is offline', async () => {
+    service.refresh();
+    await flushCatalog();
+    const restored = new ProductService(TestBed.inject(HttpClient), TestBed.inject(ProductCacheService));
+    try {
+      expect(restored.current.products).toEqual([]);
+      restored.refresh();
+      const offline = firstValueFrom(restored.state$.pipe(filter(state => !state.loading && state.offline)));
+      http().expectOne(productsEndpoint).error(new ProgressEvent('error'));
+      expect((await offline).products).toEqual(seedProducts);
+      expect(restored.current.hasCache).toBe(true);
+    } finally {
+      restored.ngOnDestroy();
     }
-
-    expect(differentCategory).toBe(true);
-    expect(differentPrice).toBe(true);
-    expect(differentStock).toBe(true);
-    expect(emptyStock).toBe(true);
   });
 });
