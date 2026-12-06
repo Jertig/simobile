@@ -1,0 +1,12 @@
+html, body { margin: 0; }
+.simobile-offline {
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: grid;
+  place-content: center;
+  padding: 2rem;
+  color: #152a1f;
+  background: #f2f8f4;
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+.simobile-offline a { color: #1b5f36; font-weight: 700; }

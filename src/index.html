@@ -9,7 +9,20 @@
   <meta name="theme-color" content="#237644" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="assets/icon/simobile-192.png" />
-  <link rel="stylesheet" href="startup.css" />
+  <style>
+    html, body { margin: 0; }
+    .simobile-splash {
+      min-height: 100vh;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      color: #fff;
+      background: #237644;
+      font: 600 1.5rem system-ui, sans-serif;
+      letter-spacing: .05em;
+    }
+    .simobile-splash p { margin: 0 0 24px; }
+  </style>
 
   <meta name="color-scheme" content="light dark" />
   <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />

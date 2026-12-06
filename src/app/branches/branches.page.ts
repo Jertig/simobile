@@ -16,8 +16,8 @@ export class BranchesPage implements OnDestroy {
   private markers: L.Marker[] = [];
   tileError = false;
   readonly branches = [
-    { name: 'Makmur Jaya Rungkut', address: 'Jl. Raya Rungkut, Surabaya', hours: 'Seninâ€“Sabtu, 08.00â€“20.00', coordinates: [-7.3196, 112.7647] as L.LatLngTuple },
-    { name: 'Makmur Jaya Tenggilis', address: 'Jl. Raya Tenggilis, Surabaya', hours: 'Seninâ€“Sabtu, 09.00â€“21.00', coordinates: [-7.3195, 112.7451] as L.LatLngTuple },
+    { name: 'Makmur Jaya Rungkut', address: 'Jl. Raya Rungkut, Surabaya', hours: 'Senin–Sabtu, 08.00–20.00', coordinates: [-7.3196, 112.7647] as L.LatLngTuple },
+    { name: 'Makmur Jaya Tenggilis', address: 'Jl. Raya Tenggilis, Surabaya', hours: 'Senin–Sabtu, 09.00–21.00', coordinates: [-7.3195, 112.7451] as L.LatLngTuple },
   ];
 
   constructor(private changeDetector: ChangeDetectorRef) {}

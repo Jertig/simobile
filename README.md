@@ -4,8 +4,8 @@ SIMOBILE adalah aplikasi kasir Toko Makmur Jaya untuk proyek Hybrid Mobile Progr
 
 ## Fitur
 
-- **UTS** â€” Dashboard, pencarian dan detail produk, tambah dan edit produk, keranjang, checkout, riwayat transaksi, profil, pengaturan, tema gelap, tab, drawer, dan animasi produk.
-- **UAS** â€” API PHP + MySQL/MariaDB, detail transaksi dengan JSON bersarang, CRUD produk persisten, tema dan keranjang di localStorage, foto produk dari Capacitor Camera, katalog offline di IndexedDB dengan Dexie, PWA, dan peta dua cabang ilustrasi dengan Leaflet.
+- **UTS.** Dashboard, pencarian dan detail produk, tambah dan edit produk, keranjang, checkout, riwayat transaksi, profil, pengaturan, tema gelap, tab, drawer, dan animasi produk.
+- **UAS.** API PHP + MySQL/MariaDB, detail transaksi dengan JSON bersarang, CRUD produk persisten, tema dan keranjang di localStorage, foto produk dari Capacitor Camera, katalog offline di IndexedDB dengan Dexie, PWA, dan peta dua cabang ilustrasi dengan Leaflet.
 
 ## Persyaratan
 
@@ -41,10 +41,10 @@ Buka `http://localhost:4200`. Untuk Ionic CLI gunakan `ionic serve` di `http://l
 | Endpoint | Metode | Fungsi |
 | --- | --- | --- |
 | `products.php` | GET, POST | Daftar atau detail melalui `?id=`, dan tambah produk |
-| `products.php?id=â€¦` | PUT, DELETE | Ubah atau hapus berdasarkan versi produk |
+| `products.php?id=ID` | PUT, DELETE | Ubah atau hapus berdasarkan versi produk |
 | `transactions.php` | GET, POST | Riwayat, detail bersarang melalui `?id=`, dan checkout |
 | `dashboard.php` | GET | Ringkasan transaksi hari ini menurut Asia/Jakarta |
-| `image.php?file=â€¦` | GET | Foto produk yang tersimpan |
+| `image.php?file=NAMA` | GET | Foto produk yang tersimpan |
 
 Permintaan mutasi memakai `application/x-www-form-urlencoded`. Checkout mengunci stok dan memvalidasi harga di database. Harga, nama, dan kategori pada riwayat tersimpan sebagai snapshot.
 
@@ -52,13 +52,15 @@ Permintaan mutasi memakai `application/x-www-form-urlencoded`. Checkout mengunci
 
 ```sh
 npm run build
-npx --yes serve@14.2.4 -s www -l 8800
+php -S localhost:8800 -t www
 ```
 
-Tambahkan `http://localhost:8800` ke `allowed_origins` untuk demo ini. Buka URL dengan Chrome atau Edge, lalu cek manifest dan service worker di **DevTools â†’ Application**. Buka **Produk** sekali saat server berjalan. Gunakan menu **Install** atau **Add to Home Screen** di browser. Pada ponsel, buka host HTTPS dengan API yang dapat dijangkau perangkat.
+Jalankan server PWA di terminal terpisah dari API. Gunakan `C:\xampp\php\php.exe` jika PHP belum ada di PATH. Tambahkan `http://localhost:8800` ke `allowed_origins` pada konfigurasi API. Buka `http://localhost:8800` dengan Chrome atau Edge, lalu cek manifest dan service worker di panel **Application** pada DevTools. Buka **Produk** sekali saat server berjalan dan tunggu service worker mengontrol halaman. Gunakan menu **Install** atau **Add to Home Screen** di browser.
+
+Untuk demo Android, buka URL HTTPS dari Chrome di ponsel dengan API yang dapat dijangkau perangkat. Buka menu **Pasang aplikasi** atau **Tambahkan ke layar utama**, lalu pilih **Pasang**. Buka SIMOBILE dari layar utama, muat **Produk** saat online, lalu nonaktifkan jaringan dan buka ulang aplikasi untuk menguji katalog offline.
 
 1. Buka **Produk** dan tunggu sinkronisasi. Cek IndexedDB `simobile-products` di DevTools.
-2. Matikan koneksi di DevTools lalu muat ulang. Katalog terakhir tetap tampil dan CRUD serta checkout dinonaktifkan. Buka `/offline.html` untuk melihat halaman offline.
+2. Matikan koneksi di DevTools lalu muat ulang. Katalog terakhir tetap tampil dan CRUD serta checkout dinonaktifkan. Dari Dashboard offline, pilih **Buka halaman offline**, lalu **Buka katalog** untuk kembali ke data tersimpan.
 3. Pulihkan koneksi. Katalog akan diperbarui otomatis. Foto yang memerlukan API, ringkasan, transaksi, dan tile peta memerlukan koneksi.
 4. Uji tema gelap dan keranjang dengan memuat ulang halaman pada origin yang sama.
 
@@ -66,7 +68,7 @@ App shell tersedia offline setelah service worker selesai memasangnya pada kunju
 
 ## Demo kamera dan peta
 
-- Di **Produk â†’ Tambah produk**, ketuk **Ambil foto**. Uji pemberian izin, penolakan, batal, preview, ambil ulang, dan simpan produk. Ukuran foto maksimal 3 MB dan formatnya JPEG, PNG, atau WebP. Buka kembali detail produk untuk melihat foto dari server. Form juga menyediakan tombol **Pilih file foto**.
+- Dari tab **Produk**, buka **Tambah produk** dan ketuk **Ambil foto**. Uji pemberian izin, penolakan, batal, preview, ambil ulang, dan simpan produk. Ukuran foto maksimal 3 MB dan formatnya JPEG, PNG, atau WebP. Buka kembali detail produk untuk melihat foto dari server. Form juga menyediakan tombol **Pilih file foto**.
 - Untuk build native opsional, jalankan `npx cap sync` setelah menyiapkan platform. Atur keterangan izin kamera di `Info.plist` pada iOS. Proyek utama dapat didemokan sebagai PWA.
 - Di drawer, buka **Peta Cabang** dan ketuk kedua marker untuk melihat nama, alamat, dan jam operasional. Daftar cabang tetap tampil jika tile OpenStreetMap tidak dapat dimuat.
 

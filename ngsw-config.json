@@ -6,7 +6,7 @@
       "name": "simobile-shell",
       "installMode": "prefetch",
       "resources": {
-        "files": ["/index.html", "/offline.html", "/startup.css", "/manifest.webmanifest", "/*.js", "/*.css", "/media/**"]
+        "files": ["/index.html", "/offline.html", "/manifest.webmanifest", "/*.js", "/*.css", "/media/**"]
       }
     },
     {
