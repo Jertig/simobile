@@ -1,37 +1,37 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, RouterLink, RouterModule } from '@angular/router';
 import { By } from '@angular/platform-browser';
+import { Router, RouterLink, RouterModule } from '@angular/router';
+import { apiProviders, http, transaction, transactionsEndpoint } from '../testing';
 import { TransactionsPage } from './transactions.page';
-import { TransactionService } from '../transaction.service';
-import { CartService } from '../cart.service';
 
 describe('TransactionsPage', () => {
-  let component: TransactionsPage;
   let fixture: ComponentFixture<TransactionsPage>;
+
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [RouterModule.forRoot([])] });
+    TestBed.configureTestingModule({ imports: [RouterModule.forRoot([])], providers: apiProviders() });
     fixture = TestBed.createComponent(TransactionsPage);
-    component = fixture.componentInstance;
     fixture.detectChanges();
   });
-  it('should create', () => expect(component).toBeTruthy());
-  it('updates the already rendered empty history after two separate checkouts', async () => {
-    await fixture.whenStable();
+
+  afterEach(() => http().verify());
+
+  it('renders an empty history and replaces it when the page reopens', () => {
+    http().expectOne(transactionsEndpoint).flush([]);
+    fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Belum ada transaksi.');
-    const cart = TestBed.inject(CartService);
-    const service = TestBed.inject(TransactionService);
-    cart.addProduct(1);
-    service.confirmTransaction();
-    component.ionViewWillEnter();
-    expect(fixture.nativeElement.textContent).not.toContain('Belum ada transaksi.');
-    expect(fixture.nativeElement.querySelectorAll('ion-list ion-item').length).toBe(1);
-    const link = fixture.debugElement.query(By.directive(RouterLink)).injector.get(RouterLink);
-    expect(TestBed.inject(Router).serializeUrl(link.urlTree!)).toBe('/transaction-detail/1');
-    cart.addProduct(2);
-    service.confirmTransaction();
-    component.ionViewWillEnter();
-    expect(fixture.nativeElement.querySelectorAll('ion-list ion-item').length).toBe(2);
-    expect(fixture.nativeElement.textContent).toContain('68000');
-    expect(fixture.nativeElement.textContent).toContain('18000');
+    fixture.componentInstance.ionViewWillEnter();
+    http().expectOne(transactionsEndpoint).flush([transaction(2), transaction(1)]);
+    fixture.detectChanges();
+    const rows = fixture.debugElement.queryAll(By.directive(RouterLink));
+    expect(rows.length).toBe(2);
+    const link = rows[0].injector.get(RouterLink);
+    expect(TestBed.inject(Router).serializeUrl(link.urlTree!)).toBe('/transaction-detail/2');
+  });
+
+  it('shows an HTTP error rather than presenting failed history as empty', () => {
+    http().expectOne(transactionsEndpoint).error(new ProgressEvent('error'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Server tidak dapat dijangkau');
+    expect(fixture.componentInstance.loading).toBe(false);
   });
 });

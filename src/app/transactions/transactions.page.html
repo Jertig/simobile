@@ -9,7 +9,10 @@
 
 <ion-content class="ion-padding">
   <h2>Riwayat Transaksi</h2>
-  <p *ngIf="transactions.length == 0">Belum ada transaksi.</p>
+  <ion-spinner *ngIf="loading" aria-label="Memuat"></ion-spinner>
+  <p *ngIf="error" role="alert">{{ error }}</p>
+  <ion-button *ngIf="error && !loading" fill="outline" (click)="loadTransactions()">Coba lagi</ion-button>
+  <p *ngIf="!loading && !error && transactions.length === 0">Belum ada transaksi.</p>
   <ion-list>
     <ion-item *ngFor="let transaction of transactions" routerLink="/transaction-detail/{{ transaction.id }}">
       <ion-label>

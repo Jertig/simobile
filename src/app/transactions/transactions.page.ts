@@ -1,5 +1,8 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription, finalize } from 'rxjs';
+import { apiMessage } from '../api';
 import { TransactionService } from '../transaction.service';
+import { TransactionSummary } from '../transaction.model';
 
 @Component({
   selector: 'app-transactions',
@@ -7,22 +10,40 @@ import { TransactionService } from '../transaction.service';
   styleUrls: ['./transactions.page.scss'],
   standalone: false,
 })
-export class TransactionsPage implements OnInit {
-  transactions: any[] = [];
+export class TransactionsPage implements OnInit, OnDestroy {
+  transactions: TransactionSummary[] = [];
+  loading = false;
+  error = '';
+  private request?: Subscription;
 
-  constructor(private transactionservice: TransactionService, private changeDetector: ChangeDetectorRef) { }
+  constructor(private transactionService: TransactionService, private changeDetector: ChangeDetectorRef) {}
 
-  ngOnInit() {
-    this.transactions = this.transactionservice.transactions;
+  ngOnInit(): void {
+    this.loadTransactions();
   }
 
-  ionViewWillEnter() {
-    this.transactions = this.transactionservice.transactions;
-    this.changeDetector.detectChanges();
+  ionViewWillEnter(): void {
+    this.loadTransactions();
   }
 
-  getDateText(date: Date): string {
-    return this.transactionservice.getDateText(date);
+  loadTransactions(): void {
+    if (this.loading) return;
+    this.loading = true;
+    this.error = '';
+    this.request = this.transactionService.list().pipe(finalize(() => {
+      this.loading = false;
+      this.changeDetector.markForCheck();
+    })).subscribe({
+      next: transactions => this.transactions = transactions,
+      error: error => this.error = apiMessage(error),
+    });
   }
 
+  getDateText(date: string): string {
+    return this.transactionService.getDateText(date);
+  }
+
+  ngOnDestroy(): void {
+    this.request?.unsubscribe();
+  }
 }

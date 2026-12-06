@@ -1,5 +1,10 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
+import { apiMessage } from '../api';
 import { CartService } from '../cart.service';
+import { ProductService } from '../product.service';
 import { TransactionService } from '../transaction.service';
 
 @Component({
@@ -10,45 +15,74 @@ import { TransactionService } from '../transaction.service';
 })
 export class CartPage implements OnInit {
   message = '';
+  error = '';
   transactionId = 0;
-  items: any[] = [];
+  readonly cart = inject(CartService);
+  readonly products = inject(ProductService);
+  private transactions = inject(TransactionService);
+  private changeDetector = inject(ChangeDetectorRef);
+  private catalog = this.products.state$.pipe(takeUntilDestroyed());
 
-  constructor(private cartservice: CartService, private transactionservice: TransactionService,
-              private changeDetector: ChangeDetectorRef) { }
+  ngOnInit(): void {
+    this.catalog.subscribe(state => {
+      if (!state.offline && !state.loading && !this.cart.pending && this.cart.refreshPrices()) {
+        this.message = 'Harga keranjang diperbarui. Periksa total sebelum checkout.';
+      }
+      this.changeDetector.markForCheck();
+    });
+    this.products.refresh();
+  }
 
-  confirmTransaction() {
-    const transaction = this.transactionservice.confirmTransaction();
-    this.items = this.cartservice.items;
-    if (transaction == null) {
-      this.message = 'Transaksi belum disimpan. Keranjang kosong atau stok tidak cukup.';
-    } else {
-      this.transactionId = transaction.id;
-      this.message = 'Transaksi ' + transaction.id + ' berhasil disimpan. Total Rp ' + transaction.total + '.';
+  ionViewWillEnter(): void {
+    if (!this.cart.checkingOut) {
+      this.message = '';
+      this.error = '';
+      this.transactionId = 0;
     }
+    this.products.refresh(true);
+  }
+
+  confirmTransaction(): void {
+    if (this.cart.checkingOut || !this.cart.items.length || this.products.current.offline) return;
+    this.transactionId = 0;
+    this.message = '';
+    this.error = '';
+    const request = this.cart.beginCheckout();
+    this.cart.checkingOut = true;
+    this.transactions.confirmTransaction(request.key, request.items).pipe(finalize(() => {
+      this.cart.checkingOut = false;
+      this.changeDetector.markForCheck();
+    })).subscribe({
+      next: transaction => {
+        this.cart.clearCart();
+        this.transactionId = transaction.id;
+        this.message = 'Transaksi ' + transaction.id + ' berhasil disimpan. Total Rp ' + transaction.total + '.';
+        this.products.refresh(true);
+      },
+      error: error => {
+        if (error instanceof HttpErrorResponse && error.status >= 400 && error.status < 500) {
+          this.cart.releaseCheckout();
+        }
+        this.error = apiMessage(error);
+        this.products.refresh(true);
+      },
+    });
   }
 
   getItems() {
-    return this.items;
+    return this.cart.items;
   }
 
   getTotal(): number {
-    return this.cartservice.getTotal();
+    return this.cart.getTotal();
   }
 
-  removeProduct(id: number) {
-    this.cartservice.removeProduct(id);
-    this.items = this.cartservice.items;
+  removeProduct(id: number): void {
+    this.cart.removeProduct(id);
   }
 
-  ngOnInit() {
-    this.items = this.cartservice.items;
+  canIncrease(id: number, quantity: number): boolean {
+    const product = this.products.getProductById(id);
+    return !this.cart.pending && !this.cart.checkingOut && !!product && quantity < product.stock;
   }
-
-  ionViewWillEnter() {
-    this.items = this.cartservice.items;
-    this.message = '';
-    this.transactionId = 0;
-    this.changeDetector.detectChanges();
-  }
-
 }

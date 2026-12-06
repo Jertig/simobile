@@ -9,20 +9,24 @@
 </ion-header>
 
 <ion-content class="ion-padding">
+  <ion-spinner *ngIf="loading" aria-label="Memuat"></ion-spinner>
+  <p *ngIf="error" role="alert">{{ error }}</p>
+  <ion-button *ngIf="error && !loading" fill="outline" (click)="loadTransaction()">Coba lagi</ion-button>
   <div *ngIf="transaction != null">
     <h2>Transaksi {{ transaction.id }}</h2>
     <p>Tanggal: {{ getDateText(transaction.date) }}</p>
+    <p>Pelanggan: {{ transaction.customer.name }}</p>
     <ion-list>
       <ion-item *ngFor="let item of transaction.items">
         <ion-label>
-          <h2>{{ item.name }}</h2>
+          <h2>{{ item.product.name }}</h2>
           <p>{{ item.quantity }} x Rp {{ item.price }}</p>
-          <p>Subtotal: Rp {{ item.quantity * item.price }}</p>
+          <p>Subtotal: Rp {{ item.subtotal }}</p>
         </ion-label>
       </ion-item>
     </ion-list>
     <h2>Total: Rp {{ transaction.total }}</h2>
   </div>
-  <p *ngIf="transaction == null">Transaksi tidak ditemukan.</p>
+  <p *ngIf="!transaction && !loading && !error">Transaksi tidak ditemukan.</p>
   <ion-button expand="block" routerLink="/tabs/transactions">Lihat riwayat</ion-button>
 </ion-content>

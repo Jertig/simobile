@@ -1,6 +1,9 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription, finalize } from 'rxjs';
+import { apiMessage } from '../api';
 import { ProductService } from '../product.service';
 import { TransactionService } from '../transaction.service';
+import { DashboardSummary } from '../transaction.model';
 
 @Component({
   selector: 'app-dashboard',
@@ -8,31 +11,38 @@ import { TransactionService } from '../transaction.service';
   styleUrls: ['./dashboard.page.scss'],
   standalone: false,
 })
-export class DashboardPage implements OnInit {
-  productCount = 0;
-  transactionCount = 0;
-  salesTotal = 0;
-  bestSellingProduct = 'Belum ada penjualan';
+export class DashboardPage implements OnInit, OnDestroy {
+  summary: DashboardSummary | null = null;
+  loading = false;
+  error = '';
+  private request?: Subscription;
 
-  constructor(private productservice: ProductService,
-              private transactionservice: TransactionService,
-              private changeDetector: ChangeDetectorRef) { }
+  constructor(public products: ProductService, private transactions: TransactionService,
+              private changeDetector: ChangeDetectorRef) {}
 
-  ngOnInit() {
+  ngOnInit(): void {
     this.loadSummary();
   }
 
-  ionViewWillEnter() {
+  ionViewWillEnter(): void {
     this.loadSummary();
-    this.changeDetector.detectChanges();
   }
 
-  loadSummary() {
-    this.productCount = this.productservice.getProductCount();
-    const summary = this.transactionservice.getTodaySummary();
-    this.transactionCount = summary.transactionCount;
-    this.salesTotal = summary.salesTotal;
-    this.bestSellingProduct = summary.bestSellingProduct;
+  loadSummary(): void {
+    if (this.loading) return;
+    this.products.refresh();
+    this.loading = true;
+    this.error = '';
+    this.request = this.transactions.summary().pipe(finalize(() => {
+      this.loading = false;
+      this.changeDetector.markForCheck();
+    })).subscribe({
+      next: summary => this.summary = summary,
+      error: error => this.error = apiMessage(error),
+    });
   }
 
+  ngOnDestroy(): void {
+    this.request?.unsubscribe();
+  }
 }

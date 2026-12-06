@@ -1,76 +1,53 @@
 import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
+import { apiUrl } from './api';
 import { TransactionService } from './transaction.service';
-import { ProductService } from './product.service';
-import { CartService } from './cart.service';
+import { apiProviders, http, transaction, transactionsEndpoint } from './testing';
 
 describe('TransactionService', () => {
   let service: TransactionService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({ providers: apiProviders() });
     service = TestBed.inject(TransactionService);
   });
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
+  afterEach(() => http().verify());
+
+  it('loads an empty Jakarta-day summary from the API', async () => {
+    const response = { productCount: 10, transactionCount: 0, salesTotal: 0, bestSellingProduct: 'Belum ada penjualan' };
+    const result = firstValueFrom(service.summary());
+    http().expectOne(apiUrl + '/dashboard.php').flush(response);
+    expect(await result).toEqual(response);
   });
 
-  it('shows zero and no bestseller when there are no transactions', () => {
-    const summary = service.getTodaySummary();
-    expect(summary.transactionCount).toBe(0);
-    expect(summary.salesTotal).toBe(0);
-    expect(summary.bestSellingProduct).toBe('Belum ada penjualan');
+  it('loads data with a nested customer and product snapshot', async () => {
+    const result = firstValueFrom(service.detail(1));
+    const expected = transaction();
+    http().expectOne(transactionsEndpoint + '?id=1').flush(expected);
+    expect(await result).toEqual(expected);
+    expect((await result).items[0].product.name).toBe('Beras 5 kg');
   });
 
-  it('checks out once, stores an independent snapshot, and updates stock and summary', () => {
-    const cart = TestBed.inject(CartService);
-    const products = TestBed.inject(ProductService);
-    cart.addProduct(1);
-    cart.addProduct(1);
-    cart.addProduct(2);
-    const transaction = service.confirmTransaction();
-    expect(transaction?.id).toBe(1);
-    expect(transaction?.total).toBe(154000);
-    expect(transaction?.items.length).toBe(2);
-    expect(products.getProductById(1)?.stock).toBe(18);
-    expect(products.getProductById(2)?.stock).toBe(34);
-    expect(cart.items.length).toBe(0);
-    expect(service.confirmTransaction()).toBeNull();
-    expect(service.transactions.length).toBe(1);
-    cart.addProduct(1);
-    products.getProductById(1)!.name = 'Changed name';
-    expect(transaction?.items[0].quantity).toBe(2);
-    expect(transaction?.items[0].name).toBe('Beras 5 kg');
-    expect(service.getTodaySummary().salesTotal).toBe(154000);
+  it('submits a unique request key and expected prices as decimal strings', async () => {
+    const items = [{ productId: 1, quantity: 2, expectedPrice: '68000.00' }];
+    const result = firstValueFrom(service.confirmTransaction('test-key', items));
+    const request = http().expectOne({ method: 'POST', url: transactionsEndpoint });
+    const body = new URLSearchParams(request.request.body);
+    expect(body.get('requestKey')).toBe('test-key');
+    expect(JSON.parse(body.get('items')!)).toEqual(items);
+    request.flush(transaction(1, undefined, 2));
+    expect((await result).total).toBe(136000);
   });
 
-  it('rejects insufficient stock without changing any stock, cart, or history', () => {
-    const cart = TestBed.inject(CartService);
-    const products = TestBed.inject(ProductService);
-    cart.addProduct(1);
-    cart.addProduct(2);
-    products.getProductById(2)!.stock = 0;
-    expect(service.confirmTransaction()).toBeNull();
-    expect(products.getProductById(1)?.stock).toBe(20);
-    expect(cart.items.length).toBe(2);
-    expect(service.transactions.length).toBe(0);
+  it('forwards an insufficient-stock API error', async () => {
+    const result = firstValueFrom(service.confirmTransaction('test-key', []));
+    const assertion = expect(result).rejects.toMatchObject({ status: 409 });
+    http().expectOne(transactionsEndpoint).flush({ message: 'Stok tidak cukup.' }, { status: 409, statusText: 'Conflict' });
+    await assertion;
   });
 
-  it('counts only today and combines quantities from different transactions', () => {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    service.transactions = [
-      { date: new Date(), items: [{ productId: 1, quantity: 2, price: 68000 }] },
-      { date: new Date(), items: [
-        { productId: 1, quantity: 3, price: 68000 },
-        { productId: 2, quantity: 4, price: 18000 }
-      ] },
-      { date: yesterday, items: [{ productId: 2, quantity: 99, price: 18000 }] }
-    ];
-
-    const summary = service.getTodaySummary();
-    expect(summary.transactionCount).toBe(2);
-    expect(summary.salesTotal).toBe(412000);
-    expect(summary.bestSellingProduct).toBe('Beras 5 kg');
+  it('shows the date and time using the store timezone', () => {
+    expect(service.getDateText('2026-12-05T18:00:00Z')).toContain('6/12/2026');
   });
 });

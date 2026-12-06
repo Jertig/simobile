@@ -9,6 +9,12 @@
 </ion-header>
 
 <ion-content class="ion-padding">
+  <ion-spinner *ngIf="cart.checkingOut || products.current.loading" aria-label="Memproses keranjang"></ion-spinner>
+  <p *ngIf="products.current.offline" role="status">Mode offline. Checkout menunggu koneksi server.</p>
+  <p *ngIf="error" role="alert">{{ error }}</p>
+  <p *ngIf="cart.pending && !cart.checkingOut" role="status">
+    Konfirmasi sebelumnya belum diterima. Ulangi checkout untuk memeriksa transaksi yang sama.
+  </p>
   <p *ngIf="getItems().length == 0">Keranjang masih kosong.</p>
   <ion-list>
     <ion-item *ngFor="let item of getItems()">
@@ -17,11 +23,16 @@
         <p>{{ item.quantity }} x Rp {{ item.price }}</p>
         <p>Subtotal: Rp {{ item.quantity * item.price }}</p>
       </ion-label>
-      <ion-button slot="end" color="danger" (click)="removeProduct(item.productId)">Hapus</ion-button>
+      <ion-button slot="end" fill="clear" [attr.aria-label]="'Kurangi ' + item.name"
+                  [disabled]="!!cart.pending || cart.checkingOut" (click)="cart.decreaseProduct(item.productId)">−</ion-button>
+      <ion-button slot="end" fill="clear" [attr.aria-label]="'Tambah ' + item.name"
+                  [disabled]="!canIncrease(item.productId, item.quantity)" (click)="cart.addProduct(item.productId)">+</ion-button>
+      <ion-button slot="end" color="danger" [disabled]="!!cart.pending || cart.checkingOut"
+                  (click)="removeProduct(item.productId)">Hapus</ion-button>
     </ion-item>
   </ion-list>
   <h2>Total: Rp {{ getTotal() }}</h2>
-  <ion-button expand="block" [disabled]="getItems().length == 0" (click)="confirmTransaction()">
+  <ion-button expand="block" [disabled]="getItems().length === 0 || cart.checkingOut || products.current.offline || products.current.loading" (click)="confirmTransaction()">
     Konfirmasi Transaksi
   </ion-button>
   <p *ngIf="message != ''">{{ message }}</p>
