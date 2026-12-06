@@ -9,19 +9,39 @@
 </ion-header>
 
 <ion-content class="ion-padding">
-  <p *ngIf="missingProduct">Produk tidak ditemukan.</p>
-  <form *ngIf="!missingProduct" [formGroup]="form" (ngSubmit)="saveProduct()">
+  <ion-spinner *ngIf="products.current.loading || saving || capturing" aria-label="Memproses produk"></ion-spinner>
+  <p *ngIf="products.current.offline" role="status">Mode offline. Produk hanya bisa disimpan saat server terhubung.</p>
+  <p *ngIf="missingProduct && !products.current.offline" role="alert">Produk tidak ditemukan.</p>
+  <p *ngIf="error" role="alert">{{ error }}</p>
+  <ion-button *ngIf="products.current.offline || error || missingProduct" fill="outline"
+              [disabled]="products.current.loading || saving" (click)="reloadProduct()">Muat ulang data</ion-button>
+  <form *ngIf="!missingProduct && (productId === 0 || hasProduct)" [formGroup]="form" (ngSubmit)="saveProduct()">
     <ion-item><ion-input label="Nama produk" labelPlacement="floating" formControlName="name"></ion-input></ion-item>
-    <p class="field-error" *ngIf="showError('name')">Nama produk wajib diisi.</p>
+    <p class="field-error" *ngIf="showError('name')">Nama produk wajib diisi, maksimal 120 karakter.</p>
     <ion-item><ion-input label="Kategori" labelPlacement="floating" formControlName="category"></ion-input></ion-item>
+    <p class="field-error" *ngIf="showError('category')">Kategori maksimal 80 karakter.</p>
     <ion-item><ion-input label="Harga beli" labelPlacement="floating" inputmode="decimal" formControlName="purchasePrice"></ion-input></ion-item>
-    <p class="field-error" *ngIf="showError('purchasePrice')">Harga beli harus angka lebih dari 0.</p>
+    <p class="field-error" *ngIf="showError('purchasePrice')">Harga beli harus positif dengan maksimal dua angka desimal.</p>
     <ion-item><ion-input label="Harga jual" labelPlacement="floating" inputmode="decimal" formControlName="sellingPrice"></ion-input></ion-item>
-    <p class="field-error" *ngIf="showError('sellingPrice')">Harga jual harus angka lebih dari 0.</p>
-    <ion-item><ion-input label="Stok" labelPlacement="floating" inputmode="decimal" formControlName="stock"></ion-input></ion-item>
-    <p class="field-error" *ngIf="showError('stock')">Stok harus angka 0 atau lebih.</p>
+    <p class="field-error" *ngIf="showError('sellingPrice')">Harga jual harus positif dengan maksimal dua angka desimal.</p>
+    <ion-item><ion-input label="Stok" labelPlacement="floating" inputmode="numeric" formControlName="stock"></ion-input></ion-item>
+    <p class="field-error" *ngIf="showError('stock')">Stok harus bilangan bulat antara 0 dan 1.000.000.</p>
     <ion-item><ion-input label="URL gambar (opsional)" labelPlacement="floating" formControlName="imageUrl"></ion-input></ion-item>
-    <ion-button type="submit" expand="block">Simpan produk</ion-button>
+    <p class="field-error" *ngIf="showError('imageUrl')">Gunakan URL gambar HTTP atau HTTPS.</p>
+    <ion-img *ngIf="imagePreview" class="photo-preview" [src]="imagePreview" alt="Pratinjau foto produk"
+             (ionError)="imageFailed = true"></ion-img>
+    <ion-button type="button" fill="outline" [disabled]="capturing || saving" (click)="takePhoto()">
+      {{ imagePreview ? 'Ambil ulang foto' : 'Ambil foto' }}
+    </ion-button>
+    <div>
+      <label for="product-photo">Pilih file foto</label>
+      <input id="product-photo" type="file" accept="image/jpeg,image/png,image/webp"
+             [disabled]="capturing || saving" (change)="selectPhoto($event)">
+    </div>
+    <ion-button *ngIf="imagePreview" type="button" fill="clear" [disabled]="saving || capturing"
+                (click)="clearPhoto()">Hapus foto</ion-button>
+    <p *ngIf="cameraMessage" role="status">{{ cameraMessage }}</p>
+    <ion-button type="submit" expand="block" [disabled]="products.current.offline || saving || capturing">Simpan produk</ion-button>
   </form>
   <p *ngIf="message != ''">{{ message }}</p>
   <ion-button *ngIf="savedId != 0" fill="outline" routerLink="/product-detail/{{ savedId }}">Lihat produk</ion-button>
