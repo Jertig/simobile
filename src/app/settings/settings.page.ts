@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { ThemeService } from '../theme.service';
 
 @Component({
   selector: 'app-settings',
@@ -9,7 +10,7 @@ import { Component, OnInit } from '@angular/core';
 export class SettingsPage implements OnInit {
   darkMode = false;
 
-  constructor() { }
+  constructor(private theme: ThemeService) {}
 
   ngOnInit() {
     this.darkMode = document.documentElement.classList.contains('ion-palette-dark');
@@ -20,7 +21,7 @@ export class SettingsPage implements OnInit {
   }
 
   changeTheme() {
-    document.documentElement.classList.toggle('ion-palette-dark', this.darkMode);
+    this.theme.setDarkMode(this.darkMode);
   }
 
 }

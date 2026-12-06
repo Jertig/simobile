@@ -1,12 +1,32 @@
 import { TestBed } from '@angular/core/testing';
 import { CartService } from './cart.service';
+import { ProductService } from './product.service';
+import { apiProviders, flushCatalog, http } from './testing';
 
 describe('CartService', () => {
   let service: CartService;
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({});
+  beforeEach(async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: apiProviders() });
+    TestBed.inject(ProductService).refresh();
+    await flushCatalog();
     service = TestBed.inject(CartService);
+  });
+
+  afterEach(() => http().verify());
+
+  it('restores a pending checkout and cart items across a new service instance', () => {
+    service.addProduct(2);
+    const request = service.beginCheckout();
+    const restored = new CartService(TestBed.inject(ProductService));
+    expect(restored.items).toEqual(service.items);
+    expect(restored.beginCheckout()).toEqual(request);
+  });
+
+  it('recovers from corrupted storage', () => {
+    localStorage.setItem('simobile.cart', '{!');
+    expect(new CartService(TestBed.inject(ProductService)).items).toEqual([]);
   });
 
   it('should be created', () => {
