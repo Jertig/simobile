@@ -1,3 +1,4 @@
 export const environment = {
-  production: true
+  production: true,
+  apiBaseUrl: location.hostname === 'localhost' ? 'http://localhost:8766' : '/api',
 };
