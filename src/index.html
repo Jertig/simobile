@@ -6,6 +6,10 @@
   <title>SIMOBILE</title>
 
   <base href="/" />
+  <meta name="theme-color" content="#237644" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="assets/icon/simobile-192.png" />
+  <link rel="stylesheet" href="startup.css" />
 
   <meta name="color-scheme" content="light dark" />
   <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -20,7 +24,13 @@
 </head>
 
 <body>
-  <app-root></app-root>
+  <app-root>
+    <div class="simobile-splash" role="status">
+      <img src="assets/icon/simobile-192.png" alt="" width="112" height="112" />
+      <p>SIMOBILE</p>
+    </div>
+  </app-root>
+  <noscript>Aktifkan JavaScript untuk membuka SIMOBILE.</noscript>
 </body>
 
 </html>

@@ -15,6 +15,10 @@ const routes: Routes = [
     loadChildren: () => import('./about/about.module').then(m => m.AboutPageModule)
   },
   {
+    path: 'branches',
+    loadChildren: () => import('./branches/branches.module').then(m => m.BranchesPageModule)
+  },
+  {
     path: 'logout',
     loadChildren: () => import('./logout/logout.module').then(m => m.LogoutPageModule)
   },

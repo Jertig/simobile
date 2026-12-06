@@ -43,3 +43,11 @@ ion-toolbar {
 ion-tab-bar {
   --border: 3px solid var(--ion-color-secondary);
 }
+
+.branch-pin {
+  border: 2px solid #fff;
+  background: var(--ion-color-primary);
+  box-shadow: 0 1px 4px #0006;
+  border-radius: 50%;
+  box-sizing: border-box;
+}

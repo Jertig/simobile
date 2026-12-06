@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "simobile-shell",
+      "installMode": "prefetch",
+      "resources": {
+        "files": ["/index.html", "/offline.html", "/startup.css", "/manifest.webmanifest", "/*.js", "/*.css", "/media/**"]
+      }
+    },
+    {
+      "name": "simobile-images",
+      "installMode": "prefetch",
+      "resources": { "files": ["/assets/**"] }
+    },
+    {
+      "name": "ionic-icons",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": { "files": ["/svg/*.svg"] }
+    }
+  ]
+}

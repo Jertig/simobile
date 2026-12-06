@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "SIMOBILE",
+  "short_name": "SIMOBILE",
+  "description": "Aplikasi kasir Toko Makmur Jaya",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#237644",
+  "background_color": "#237644",
+  "icons": [
+    { "src": "assets/icon/simobile-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon/simobile-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

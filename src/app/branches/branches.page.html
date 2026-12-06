@@ -1,0 +1,24 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/dashboard"></ion-back-button>
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Peta Cabang</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <p>Lokasi, alamat, dan jam operasional berikut adalah data ilustrasi.</p>
+  <div #branchMap class="branch-map" aria-label="Peta cabang Makmur Jaya"></div>
+  <p *ngIf="tileError" role="status">Peta dasar tidak dapat dimuat. Informasi cabang tetap tersedia.</p>
+  <ion-list>
+    <ion-item button *ngFor="let branch of branches; index as i" (click)="showBranch(i)">
+      <ion-label>
+        <h2>{{ branch.name }}</h2>
+        <p>{{ branch.address }}</p>
+        <p>{{ branch.hours }}</p>
+      </ion-label>
+    </ion-item>
+  </ion-list>
+</ion-content>
