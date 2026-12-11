@@ -7,12 +7,14 @@ import { IonicModule } from '@ionic/angular/lazy';
 import { ProductDetailPageRoutingModule } from './product-detail-routing.module';
 
 import { ProductDetailPage } from './product-detail.page';
+import { ProductPhotoModule } from '../product-photo/product-photo.module';
 
 @NgModule({
   imports: [
     CommonModule,
     FormsModule,
     IonicModule,
+    ProductPhotoModule,
     ProductDetailPageRoutingModule
   ],
   declarations: [ProductDetailPage]

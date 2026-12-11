@@ -52,7 +52,6 @@ export class ProductFormPage implements OnInit {
   saving = false;
   capturing = false;
   preview = '';
-  imageFailed = false;
 
   ngOnInit(): void {
     this.viewData.subscribe(([params, state]) => {
@@ -89,7 +88,6 @@ export class ProductFormPage implements OnInit {
     this.photoBase64 = '';
     this.removePhoto = false;
     this.preview = '';
-    this.imageFailed = false;
   }
 
   get hasProduct(): boolean {
@@ -112,7 +110,6 @@ export class ProductFormPage implements OnInit {
   }
 
   get imagePreview(): string {
-    if (this.imageFailed) return 'assets/no-image.jpg';
     if (this.preview) return this.preview;
     const product = this.loadedProduct;
     if (product?.imageFile && !this.removePhoto) return this.products.imageUrl(product);
@@ -193,7 +190,6 @@ export class ProductFormPage implements OnInit {
     } else if (base64.length > 4_194_304) {
       this.cameraMessage = 'Foto maksimal 3 MB.';
     } else {
-      this.imageFailed = false;
       this.photoBase64 = base64;
       this.preview = 'data:' + mime + ';base64,' + base64;
       this.removePhoto = false;
@@ -203,7 +199,6 @@ export class ProductFormPage implements OnInit {
   clearPhoto(): void {
     this.photoBase64 = '';
     this.preview = '';
-    this.imageFailed = false;
     this.removePhoto = true;
     this.form.controls.imageUrl.setValue('');
   }

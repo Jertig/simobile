@@ -1,0 +1,31 @@
+:host { display: block; }
+
+.photo-frame {
+  position: relative;
+  min-height: var(--product-photo-height, 0);
+}
+
+.photo-frame.loading {
+  min-height: var(--product-photo-height, 48px);
+}
+
+.photo-frame img {
+  display: block;
+  width: 100%;
+  height: var(--product-photo-height, auto);
+  object-fit: contain;
+}
+
+.photo-frame ion-spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.photo-error {
+  text-align: center;
+  color: var(--ion-color-danger);
+}
+
+.photo-error p { margin: 8px 0 0; }

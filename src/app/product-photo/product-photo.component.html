@@ -1,0 +1,14 @@
+<div class="photo-frame" [class.loading]="loading" [attr.aria-busy]="loading">
+  <ion-spinner *ngIf="loading" aria-label="Memuat foto produk"></ion-spinner>
+  <ng-container *ngIf="photos.length && !imageFailed; else defaultPhoto">
+    <img *ngFor="let photo of photos" [src]="photo.url" [alt]="alt"
+         (load)="photoFinished(photo, false)" (error)="photoFinished(photo, true)">
+  </ng-container>
+  <ng-template #defaultPhoto>
+    <img [src]="fallback" [alt]="alt">
+  </ng-template>
+</div>
+<div *ngIf="imageFailed" class="photo-error">
+  <p role="alert">Foto produk gagal dimuat.</p>
+  <ion-button fill="clear" size="small" (click)="retryPhoto()">Muat ulang foto</ion-button>
+</div>

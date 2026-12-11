@@ -20,7 +20,6 @@ export class ProductDetailPage implements OnInit {
   error = '';
   deleting = false;
   confirmingDelete = false;
-  imageFailed = false;
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -33,11 +32,7 @@ export class ProductDetailPage implements OnInit {
 
   ngOnInit(): void {
     this.viewData.subscribe(([params]) => {
-      const product = this.products.getProductById(Number(params['id']));
-      if (this.product?.imageFile !== product?.imageFile || this.product?.imageUrl !== product?.imageUrl) {
-        this.imageFailed = false;
-      }
-      this.product = product;
+      this.product = this.products.getProductById(Number(params['id']));
       this.changeDetector.markForCheck();
     });
     this.products.refresh();
@@ -46,12 +41,11 @@ export class ProductDetailPage implements OnInit {
   ionViewWillEnter(): void {
     this.cartMessage = '';
     this.error = '';
-    this.imageFailed = false;
     this.products.refresh();
   }
 
   getImageUrl(): string {
-    return this.product && !this.imageFailed ? this.products.imageUrl(this.product) : 'assets/no-image.jpg';
+    return this.product ? this.products.imageUrl(this.product) : 'assets/no-image.jpg';
   }
 
   addToCart(): void {

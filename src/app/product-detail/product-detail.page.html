@@ -15,7 +15,8 @@
   <ion-button *ngIf="!products.current.loading && (products.current.offline || error)"
               fill="outline" (click)="products.refresh(true)">Muat ulang</ion-button>
   <div *ngIf="product != null">
-    <ion-img id="product-image" [src]="getImageUrl()" alt="Gambar produk" (ionError)="imageFailed = true"></ion-img>
+    <app-product-photo id="product-image" [src]="getImageUrl()" [productId]="product.id"
+                       alt="Gambar produk"></app-product-photo>
     <h2>{{ product.name }}</h2>
     <ion-button fill="outline" routerLink="/product-form/{{ product.id }}"
                 [disabled]="products.current.offline || deleting">Edit produk</ion-button>

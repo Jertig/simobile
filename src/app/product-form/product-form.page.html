@@ -28,8 +28,8 @@
     <p class="field-error" *ngIf="showError('stock')">Stok harus bilangan bulat antara 0 dan 1.000.000.</p>
     <ion-item><ion-input label="URL gambar (opsional)" labelPlacement="floating" formControlName="imageUrl"></ion-input></ion-item>
     <p class="field-error" *ngIf="showError('imageUrl')">Gunakan URL gambar HTTP atau HTTPS.</p>
-    <ion-img *ngIf="imagePreview" class="photo-preview" [src]="imagePreview" alt="Pratinjau foto produk"
-             (ionError)="imageFailed = true"></ion-img>
+    <app-product-photo *ngIf="imagePreview" class="photo-preview" [src]="imagePreview" [productId]="productId || savedId"
+                       alt="Pratinjau foto produk"></app-product-photo>
     <ion-button type="button" fill="outline" [disabled]="capturing || saving" (click)="takePhoto()">
       {{ imagePreview ? 'Ambil ulang foto' : 'Ambil foto' }}
     </ion-button>
