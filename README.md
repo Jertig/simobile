@@ -1,30 +1,52 @@
 # SIMOBILE
 
-SIMOBILE adalah aplikasi kasir Toko Makmur Jaya untuk mengelola produk, stok, dan transaksi penjualan.
+SIMOBILE adalah aplikasi kasir berbasis Ionic Angular untuk membantu Toko Makmur Jaya dalam mengelola produk, stok, keranjang belanja, dan transaksi penjualan.
 
-## Fitur
+## Fitur Utama
 
-- Dashboard dengan ringkasan penjualan dan produk terlaris hari ini.
-- Pencarian, detail, tambah, ubah, dan hapus produk. Foto bisa diambil lewat kamera atau dipilih dari perangkat.
-- Keranjang, checkout dengan pengurangan stok otomatis, serta riwayat dan rincian transaksi.
-- Profil, pengaturan mode gelap, dan peta dua cabang ilustrasi.
-- Katalog offline dengan sinkronisasi otomatis dan PWA yang bisa dipasang di layar utama.
+- **Dashboard:** Menampilkan jumlah produk, ringkasan transaksi, dan produk terlaris hari ini.
+- **Daftar dan pencarian produk:** Menampilkan kategori, harga jual, dan stok serta mencari produk berdasarkan nama secara real-time.
+- **Detail produk:** Menampilkan gambar, nama, kategori, stok, harga beli, dan harga jual.
+- **CRUD produk:** Menambah, mengubah, dan menghapus produk melalui API dengan data yang tersimpan di database.
+- **Keranjang dan checkout:** Mengatur jumlah produk, menghitung total belanja, dan mengurangi stok setelah transaksi berhasil.
+- **Riwayat dan detail transaksi:** Menampilkan transaksi beserta informasi pelanggan dan daftar produk yang dibeli menggunakan nested JSON.
+- **LocalStorage:** Menyimpan pilihan tema gelap atau terang dan isi keranjang.
+- **Kamera:** Mengambil atau memilih foto produk, menampilkan preview, dan menyimpan foto ke server.
+- **Mode offline:** Menampilkan katalog terakhir dari IndexedDB dan memperbarui data secara otomatis saat koneksi kembali.
+- **PWA:** Aplikasi dapat dipasang ke layar utama, dilengkapi ikon, splash screen, dan halaman offline.
+- **Peta cabang:** Menampilkan dua lokasi cabang ilustrasi beserta nama, alamat, dan jam operasional.
+- **Navigasi dan tampilan:** Tab, drawer, profil, pengaturan, halaman tentang aplikasi, custom theme, dan animasi.
+- **Loading dan error handling:** Menampilkan indikator pemuatan dan pesan kesalahan pada permintaan API.
 
 ## Teknologi
 
-Ionic Angular dengan NgModules, TypeScript, HTML, SCSS, Reactive Forms, dan HttpClient. Backend menggunakan PHP dan MySQL atau MariaDB. Aplikasi memakai localStorage untuk tema dan keranjang, Dexie.js untuk IndexedDB, Capacitor Camera untuk foto, Angular Service Worker untuk PWA, dan Leaflet untuk peta.
+- Ionic Angular, TypeScript, HTML, dan SCSS
+- PHP dan MySQL/MariaDB
+- HttpClient dan Reactive Forms
+- LocalStorage dan Dexie.js (IndexedDB)
+- Capacitor Camera
+- Angular Service Worker (PWA)
+- Leaflet
 
 ## Persyaratan
 
-- Node.js 24.15 dan npm 11.
-- PHP 8.0 atau lebih baru dengan ekstensi `pdo_mysql`, `mbstring`, dan `fileinfo`.
-- MySQL atau MariaDB dengan InnoDB serta Chrome untuk menjalankan PWA.
+- Node.js 24.15 dan npm 11
+- XAMPP dengan PHP 8.0 atau lebih baru (`pdo_mysql`, `mbstring`, `fileinfo`) dan MySQL/MariaDB (InnoDB)
+- Chrome atau Edge
 
-Contoh berikut menggunakan PowerShell dari folder yang berisi `package.json` dan XAMPP di `C:\xampp`. Simpan proyek di luar `htdocs`.
+## Instalasi
 
-## Database
+Download project melalui menu **Code > Download ZIP** di [GitHub](https://github.com/Jertig/simobile), ekstrak, lalu buka folder `simobile-main` di VS Code. Jalankan perintah berikut dari folder yang berisi `package.json` menggunakan PowerShell.
 
-Jalankan Apache dan MySQL di XAMPP. Di [phpMyAdmin](http://localhost/phpmyadmin/), buka tab **SQL**. Ganti `GANTI_PASSWORD_LOKAL` dengan kata sandi pilihanmu sebelum menjalankan perintah berikut pada instalasi baru.
+```powershell
+npm.cmd ci
+```
+
+## Konfigurasi Database
+
+1. Jalankan Apache dan MySQL melalui XAMPP.
+2. Buka `http://localhost/phpmyadmin/`, lalu pilih tab SQL.
+3. Pada instalasi baru, jalankan perintah berikut. Ganti `GANTI_PASSWORD_LOKAL` dengan kata sandi pilihan sendiri.
 
 ```sql
 CREATE DATABASE simobile CHARACTER SET utf8mb4;
@@ -32,66 +54,90 @@ CREATE USER 'simobile'@'127.0.0.1' IDENTIFIED BY 'GANTI_PASSWORD_LOKAL';
 GRANT SELECT, INSERT, UPDATE, DELETE ON simobile.* TO 'simobile'@'127.0.0.1';
 ```
 
-Pilih database `simobile`. Melalui tab **Import**, masukkan [schema.sql](backend/database/schema.sql), lalu [seed.sql](backend/database/seed.sql) satu kali untuk mengisi 10 produk awal.
-
-## Backend
-
-Pada instalasi pertama, buat konfigurasi lokal dari contoh.
+4. Pilih database `simobile`, lalu import `backend/database/schema.sql` dan `backend/database/seed.sql` secara berurutan. Import seed cukup satu kali.
+5. Salin konfigurasi backend dan buka file tersebut.
 
 ```powershell
 Copy-Item backend\config.example.php backend\config.local.php
 notepad backend\config.local.php
 ```
 
-Gunakan host `127.0.0.1`, port `3306`, database dan pengguna `simobile`. Isi `password` sesuai akun tadi dan atur asal frontend untuk mode pengembangan dan PWA.
+6. Sesuaikan konfigurasi dengan database yang sudah dibuat.
 
 ```php
-'allowed_origins' => ['http://localhost:4200', 'http://localhost:8800'],
+<?php
+return [
+    'host' => '127.0.0.1',
+    'port' => 3306,
+    'database' => 'simobile',
+    'user' => 'simobile',
+    'password' => 'GANTI_PASSWORD_LOKAL',
+    'allowed_origins' => ['http://localhost:4200', 'http://localhost:8800'],
+];
 ```
 
-Simpan file dan jalankan API di terminal pertama. Biarkan terminal ini terbuka. API belum memakai autentikasi, jadi jalankan hanya di localhost.
+## Menjalankan Aplikasi
+
+Di terminal pertama, jalankan backend PHP (contoh menggunakan XAMPP di `C:\xampp`).
 
 ```powershell
 & 'C:\xampp\php\php.exe' -S localhost:8766 -t backend/public
 ```
 
-Buka [daftar produk](http://localhost:8766/products.php). Jika impor berhasil, respons JSON berisi 10 produk.
+Buka `http://localhost:8766/products.php` untuk mengecek data produk. Biarkan terminal backend dan MySQL tetap berjalan.
 
-## Menjalankan aplikasi
-
-Di terminal kedua, pasang dependensi lalu jalankan frontend.
+Di terminal kedua, dari folder project yang sama:
 
 ```powershell
-npm.cmd ci
 npm.cmd start
 ```
 
-Buka [http://localhost:4200](http://localhost:4200). Alamat API diatur melalui `apiBaseUrl` di `src/environments/environment.ts` dan `src/environments/environment.prod.ts`. Gunakan nama host `localhost` agar build produksi mengakses port 8766.
+Aplikasi dapat dibuka di `http://localhost:4200`. API menggunakan `http://localhost:8766`, yang diatur melalui file environment di `src/environments/`. Backend belum memiliki autentikasi, sehingga gunakan hanya di localhost atau lingkungan demo privat yang aman.
 
-## PWA dan katalog offline
+## Build dan PWA
 
-Hentikan frontend dengan Ctrl+C di terminal kedua, lalu jalankan perintah berikut. MySQL dan API tetap berjalan.
+Hentikan frontend development dengan Ctrl+C di terminal kedua, lalu jalankan:
 
 ```powershell
 npm.cmd run build
 & 'C:\xampp\php\php.exe' -S localhost:8800 -t www
 ```
 
-Buka [http://localhost:8800](http://localhost:8800) di Chrome. Pilih **Instal aplikasi** dari menu browser jika ingin memasang SIMOBILE.
+Buka `http://localhost:8800` di Chrome. Setelah service worker aktif, aplikasi dapat dipasang melalui menu Instal aplikasi pada browser yang mendukung. MySQL dan backend PHP tetap berjalan.
 
-1. Buka **Produk** saat online. Tunggu daftar tampil dan service worker aktif, lalu muat ulang sekali saat masih online.
-2. Putuskan koneksi dan muat ulang. Katalog terakhir tersedia di IndexedDB. Dari Dashboard, pilih **Buka halaman offline** lalu **Buka katalog**.
-3. Sambungkan kembali perangkat agar katalog diperbarui otomatis. Perubahan produk, foto dari server, checkout, ringkasan, dan riwayat transaksi membutuhkan API. Peta dasar membutuhkan internet.
+Untuk demo di HP, gunakan URL HTTPS dengan API yang dapat dijangkau perangkat, atau setup localhost melalui USB yang sudah dikonfigurasi. Kamera dan service worker membutuhkan secure context.
 
-## Endpoint API
+## Alur Penggunaan Singkat
 
-Alamat dasar lokal adalah `http://localhost:8766`. Permintaan POST dan PUT menggunakan `application/x-www-form-urlencoded`.
+1. Buka Dashboard dan masuk ke Produk.
+2. Cari produk, lalu buka detailnya.
+3. Tambahkan produk baru, ambil foto melalui kamera, dan simpan. Uji juga penolakan izin kamera.
+4. Ubah data produk, lalu muat ulang untuk mengecek bahwa perubahan tersimpan.
+5. Tambahkan dua produk berbeda ke keranjang, atur jumlah, lalu konfirmasi transaksi.
+6. Buka riwayat dan detail transaksi, lalu periksa pengurangan stok.
+7. Hapus produk uji dan pastikan histori transaksi tetap tersedia.
+8. Aktifkan dark mode dan isi keranjang, lalu muat ulang aplikasi untuk mengecek localStorage.
+9. Buka Peta Cabang melalui drawer dan klik kedua marker.
+10. Jalankan versi PWA, buka Produk saat online, tunggu service worker aktif, lalu muat ulang sekali saat online.
+11. Aktifkan Offline pada Chrome DevTools (Network), muat ulang, dan pastikan katalog terakhir tetap tampil. Dari Dashboard, buka halaman offline lalu kembali ke katalog.
+12. Kembalikan Network ke No throttling dan pastikan katalog diperbarui otomatis. Untuk membuktikan sinkronisasi, ubah produk dari browser lain yang online sebelum menyambungkan kembali.
 
-| Endpoint | Metode | Fungsi |
-| --- | --- | --- |
-| `products.php` | GET, POST | Daftar produk dan tambah produk |
-| `products.php?id=ID` | GET, PUT, DELETE | Detail, ubah, dan hapus produk |
-| `image.php?file=NAMA` | GET | Foto produk |
-| `transactions.php` | GET, POST | Riwayat dan checkout |
-| `transactions.php?id=ID` | GET | Detail transaksi beserta daftar item dan pelanggan |
-| `dashboard.php` | GET | Ringkasan hari ini |
+Katalog yang telah tersimpan dapat dilihat saat offline. CRUD, checkout, foto dari server, dan riwayat transaksi tetap membutuhkan koneksi API; tile peta memerlukan internet.
+
+## Struktur Project Singkat
+
+```text
+src/
+├── app/            halaman, routing, dan services
+├── assets/         gambar dan asset aplikasi
+├── environments/   konfigurasi API
+└── theme/          konfigurasi theme Ionic
+backend/
+├── database/       schema dan seed database
+└── public/         endpoint API PHP
+public/             manifest dan halaman offline
+```
+
+## Catatan
+
+SIMOBILE merupakan pengembangan project UTS untuk mata kuliah Hybrid Mobile Programming menggunakan Ionic Angular.
