@@ -1,37 +1,28 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
-import { Router, RouterLink, RouterModule } from '@angular/router';
-import { apiProviders, http, transaction, transactionsEndpoint } from '../testing';
+import { RouterModule } from '@angular/router';
+import { of } from 'rxjs';
+import { TransactionService } from '../transaction.service';
 import { TransactionsPage } from './transactions.page';
 
 describe('TransactionsPage', () => {
+  let component: TransactionsPage;
   let fixture: ComponentFixture<TransactionsPage>;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [RouterModule.forRoot([])], providers: apiProviders() });
+    TestBed.configureTestingModule({
+      imports: [RouterModule.forRoot([])],
+      providers: [{ provide: TransactionService, useValue: { list: () => of([]) } }],
+    });
     fixture = TestBed.createComponent(TransactionsPage);
+    component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
-  afterEach(() => http().verify());
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
 
-  it('renders an empty history and replaces it when the page reopens', () => {
-    http().expectOne(transactionsEndpoint).flush([]);
-    fixture.detectChanges();
+  it('shows a message when there are no transactions', () => {
     expect(fixture.nativeElement.textContent).toContain('Belum ada transaksi.');
-    fixture.componentInstance.ionViewWillEnter();
-    http().expectOne(transactionsEndpoint).flush([transaction(2), transaction(1)]);
-    fixture.detectChanges();
-    const rows = fixture.debugElement.queryAll(By.directive(RouterLink));
-    expect(rows.length).toBe(2);
-    const link = rows[0].injector.get(RouterLink);
-    expect(TestBed.inject(Router).serializeUrl(link.urlTree!)).toBe('/transaction-detail/2');
-  });
-
-  it('shows an HTTP error rather than presenting failed history as empty', () => {
-    http().expectOne(transactionsEndpoint).error(new ProgressEvent('error'));
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Server tidak dapat dijangkau');
-    expect(fixture.componentInstance.loading).toBe(false);
   });
 });

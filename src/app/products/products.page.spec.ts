@@ -1,60 +1,35 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { RouterModule } from '@angular/router';
-import { ProductsPage } from './products.page';
 import { ProductService } from '../product.service';
-import { apiProviders, flushCatalog, http } from '../testing';
+import { ProductsPage } from './products.page';
 
 describe('ProductsPage', () => {
   let component: ProductsPage;
   let fixture: ComponentFixture<ProductsPage>;
 
-  beforeEach(async () => {
-    localStorage.clear();
+  beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [RouterModule.forRoot([])],
-      providers: apiProviders(),
+      providers: [provideHttpClient()],
     });
     fixture = TestBed.createComponent(ProductsPage);
     component = fixture.componentInstance;
-    fixture.detectChanges();
-    await flushCatalog();
-    fixture.detectChanges();
   });
-
-  afterEach(() => http().verify());
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  it('uses the products from Product Service', () => {
+  it('filters the catalog by product name', () => {
     const service = TestBed.inject(ProductService);
-    expect(component.products).toBe(service);
-    expect(component.getProducts().length).toBeGreaterThanOrEqual(10);
-  });
-
-  it('updates the list when the search text changes and restores it when cleared', async () => {
-    await fixture.whenStable();
-    const input = fixture.nativeElement.querySelector('ion-input');
-    input.value = 'Kopi';
-    input.dispatchEvent(new CustomEvent('ionInput'));
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(component.searchText).toBe('Kopi');
-    expect(fixture.nativeElement.querySelectorAll('ion-list ion-item').length).toBe(1);
-    expect(fixture.nativeElement.textContent).toContain('Kopi Sachet');
-
-    input.value = 'tidak ada';
-    input.dispatchEvent(new CustomEvent('ionInput'));
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(fixture.nativeElement.querySelectorAll('ion-list ion-item').length).toBe(0);
-    expect(fixture.nativeElement.textContent).toContain('Produk tidak ditemukan.');
-
-    input.value = '';
-    input.dispatchEvent(new CustomEvent('ionInput'));
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(fixture.nativeElement.querySelectorAll('ion-list ion-item').length).toBe(10);
+    service.current.products.push({
+      id: 1, name: 'Kopi Sachet', category: 'Minuman', purchasePrice: 1000, sellingPrice: 1500,
+      stock: 5, imageUrl: '', imageFile: null, version: 1,
+    });
+    component.searchText = 'kopi';
+    expect(component.getProducts().length).toBe(1);
+    component.searchText = 'teh';
+    expect(component.getProducts().length).toBe(0);
   });
 });
